@@ -1,10 +1,8 @@
 {
   "upstream_repository": "https://github.com/voku/portable-ascii",
-  "upstream_commit": "e745ca2778f90e109275fedb6f23c9ddede400bf",
-  "upstream_path": "src/voku/helper/data/",
-  "original_contract_commit": "180a8d12055eb350859b628c64066a90a895bd10",
-  "selection": "x*.php",
+  "upstream_commit": "3b2c9a774f748ea7d06a89c051300e260cad854e",
+  "upstream_path": "src/voku/helper/data/x*.php",
   "files": 189,
-  "representation": "Existing compact PHP arrays, copied byte-for-byte; ordered array semantics retained.",
+  "representation": "Minified plain PHP array literals written by build/generate.php; keys, values and order identical to the upstream banks (see tests/fixtures/contract.json).",
   "data_changes": "No mapping values changed during extraction."
 }
