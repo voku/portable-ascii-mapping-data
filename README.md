@@ -1,53 +1,55 @@
 # portable-ascii-mapping-data
 
-Lazy mapping provider for `voku/portable-ascii`.
-PHP >= 7.1; no extensions, runtime downloads, plugins or other dependencies are required.
-This initial development package has no release tags.
+The Unicode transliteration banks (`x000` … `x1f1`) for
+[`voku/portable-ascii`](https://github.com/voku/portable-ascii) (`ASCII::to_transliterate()`),
+as a separate package so that applications that do not need them can leave them out.
+
+PHP >= 7.1, no extensions or other dependencies.
 
 ```php
-$map = \Voku\PortableAsciiMappingData\BankMap::load('x020');
+$bank = \Voku\PortableAsciiMappingData\BankMap::load('x020'); // [0 => ' ', 1 => ' ', ...]
 ```
 
-Returned arrays preserve original keys, values, insertion order and sparse keys. A caller's
-mutations do not affect later loads. Unknown valid banks return an empty array; malformed identifiers are rejected.
-Missing known data raises a clear exception. The library controls its own memoization and
-transliteration/emoji policy; this provider only supplies data. Bootstrap does not load maps.
+Each bank maps the 256 code points `U+xx00` … `U+xxFF` to ASCII. The files in `data/` are
+plain PHP array literals, so with OPcache loading them costs no CPU. A valid bank without
+data returns `[]`, a malformed identifier throws an `InvalidArgumentException`, and a
+damaged installation (missing data file) throws a `RuntimeException`. A caller's changes to
+a returned array do not affect later loads.
 
-## Development installation
+## Leaving the banks out
 
-Until a stable version is approved, use an explicit Composer VCS repository and a committed
-application lockfile. The `dev-main` branch alias is `1.0.x-dev`; it is not a published `1.0.0`.
-When exercising the core integration branch's `^1.0` requirement, applications can pin the
-reviewed provider commit as `dev-main#<full-sha> as 1.0.0`. Composer reads branch metadata;
-the lockfile and reviewed manifest are required for reproducible development installations.
+portable-ascii requires this package, so a normal installation always contains it. An
+application that has the `intl` extension, or does not use `ASCII::to_transliterate()`, can
+drop it in its root `composer.json`:
 
-Do not use root `replace` as a normal substitute for installation. An application opting out
-of this data through the core library's explicitly documented slim mode deliberately gives
-up affected functionality. It must audit indirect callers and test its workload. The core
-will throw an actionable missing-provider exception when a required path reaches this data.
-Extensions alone do not prove that maps are unnecessary.
+```json
+{
+    "replace": {
+        "voku/portable-ascii-mapping-data": "*"
+    }
+}
+```
 
-## Provenance and reproducible updates
+Without this package, `ASCII::to_transliterate()` uses intl's `Transliterator` for the
+characters the banks would have handled, and replaces anything left with `$unknown` (`'?'`
+by default; without `intl`, every non-ASCII character that has no other mapping). The output
+is different but reasonable; it is not identical to the bank tables. `ASCII::to_ascii()`,
+`to_slugify()` and the language maps are not affected: they live in portable-ascii itself.
 
-`PROVENANCE.json` pins upstream `voku/portable-ascii` at `e745ca2778f90e109275fedb6f23c9ddede400bf`.
-All 189 mapping files were copied byte-for-byte from the compact in-place candidate.
-Original ordered-array contract hashes and raw file hashes are retained in `tests/fixtures`.
-LICENSE.txt preserves the upstream MIT license and NOTICE retains attribution.
+## Updating the data
+
+The bank files are their own source. Edit `data/xNNN.php`, then:
 
 ```sh
 composer install
-composer test
-composer check-data
-php build/import.php --source=/path/to/upstream --write
-composer test
+php build/generate.php   # rewrites the banks as minified literals
+composer check-data      # fails if a bank is not in generated form
+composer test            # exact key/value/order contract
 ```
 
-Import checks the source Git revision and expected bytes before writing; it never updates
-contract fixtures implicitly. Representation generation remains owned by the pinned upstream
-compact generator for this initial extraction. Future mapping changes require a reviewed
-provenance/fixture update and provider compatibility/versioning decision in this repository;
-the old upstream data paths must not become a second independently maintained source.
+A change to a bank changes `tests/fixtures/*.json` on purpose; update them in the same
+review. `PROVENANCE.json` records where the banks came from.
 
-CI tests PHP 7.1, 7.4, 8.4 and 8.5, exact arrays, mutation isolation, missing-file guards and
-an exported production archive. Build/test/CI files are excluded from Dist archives. No
-release/tag/publishing automation is installed.
+CI tests PHP 7.1, 7.4, 8.4 and 8.5, the exact arrays, mutation isolation, the missing-file
+guard and the exported archive. `build/`, `tests/` and CI files are not part of the
+Composer package.

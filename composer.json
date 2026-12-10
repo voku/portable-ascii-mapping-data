@@ -20,7 +20,8 @@
     },
     "scripts": {
         "test": "@php tests/contract.php",
-        "check-data": "@php build/import.php"
+        "check-data": "@php build/generate.php --check",
+        "generate": "@php build/generate.php"
     },
     "support": {
         "issues": "https://github.com/voku/portable-ascii-mapping-data/issues",
