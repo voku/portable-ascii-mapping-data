@@ -31,9 +31,8 @@ foreach (\glob(\dirname(__DIR__) . '/data/x*.php') as $file) {
         continue;
     }
 
-    \file_put_contents($file, $php);
-    if ((include $file) !== $data) {
-        \fwrite(\STDERR, 'Rewritten ' . \basename($file) . " does not round-trip.\n");
+    if (!write_verified($file, $php, $data)) {
+        \fwrite(\STDERR, \basename($file) . " was not rewritten: the generated file does not round-trip.\n");
         exit(1);
     }
 }
@@ -44,6 +43,24 @@ if ($check) {
 }
 
 echo 'Rewrote ' . \count($outdated) . " bank(s).\n";
+
+/**
+ * Writes to a temporary file next to $file, checks that it loads to $expected,
+ * and only then replaces $file, so a failed or short write never destroys it.
+ *
+ * @param array<array-key, mixed> $expected
+ */
+function write_verified(string $file, string $php, array $expected): bool
+{
+    $tmp = $file . '.tmp';
+    if (\file_put_contents($tmp, $php) !== \strlen($php) || (include $tmp) !== $expected || !\rename($tmp, $file)) {
+        @\unlink($tmp);
+
+        return false;
+    }
+
+    return true;
+}
 
 /**
  * @param array<array-key, mixed> $data

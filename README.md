@@ -18,9 +18,11 @@ a returned array do not affect later loads.
 
 ## Leaving the banks out
 
-portable-ascii requires this package, so a normal installation always contains it. An
-application that has the `intl` extension, or does not use `ASCII::to_transliterate()`, can
-drop it in its root `composer.json`:
+Starting with portable-ascii 2.2.0, portable-ascii requires this package, so a normal
+installation always contains it. An application that has the `intl` extension, or does not
+use `ASCII::to_transliterate()`, can drop it in its root `composer.json`. Older
+portable-ascii versions bundle the banks themselves and don't use this package, so the
+`replace` entry below has no effect there:
 
 ```json
 {
@@ -30,11 +32,10 @@ drop it in its root `composer.json`:
 }
 ```
 
-Without this package, `ASCII::to_transliterate()` uses intl's `Transliterator` for the
-characters the banks would have handled, and replaces anything left with `$unknown` (`'?'`
-by default; without `intl`, every non-ASCII character that has no other mapping). The output
-is different but reasonable; it is not identical to the bank tables. `ASCII::to_ascii()`,
-`to_slugify()` and the language maps are not affected: they live in portable-ascii itself.
+Without this package, `ASCII::to_transliterate()` first uses the language maps of
+`ASCII::to_ascii()`, then intl's `Transliterator` (if installed), and replaces anything left
+with `$unknown` (`'?'` by default). The output is different but reasonable; it is not
+identical to the bank tables. `ASCII::to_ascii()` and `to_slugify()` are not affected.
 
 ## Updating the data
 
@@ -51,5 +52,5 @@ A change to a bank changes `tests/fixtures/*.json` on purpose; update them in th
 review. `PROVENANCE.json` records where the banks came from.
 
 CI tests PHP 7.1, 7.4, 8.4 and 8.5, the exact arrays, mutation isolation, the missing-file
-guard and the exported archive. `build/`, `tests/` and CI files are not part of the
-Composer package.
+guard and the exported archive. `build/`, `tests/` and CI files are excluded from the
+dist archive that Composer installs by default (`export-ignore`).
