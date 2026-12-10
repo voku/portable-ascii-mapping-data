@@ -202,7 +202,7 @@ final class BankMap
     {
         // hot path: a known bank (no string building or regex per call)
         if (isset(self::BANKS[$bank])) {
-            $path = __DIR__ . '/../data/' . $bank . '.php';
+            $path = \dirname(__DIR__) . '/data/' . $bank . '.php';
             if (!\is_file($path)) {
                 throw new \RuntimeException('Unicode bank data is incomplete. Reinstall voku/portable-ascii-mapping-data.');
             }
