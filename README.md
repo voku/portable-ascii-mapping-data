@@ -18,7 +18,7 @@ a returned array do not affect later loads.
 
 ## Leaving the banks out
 
-Starting with portable-ascii 2.2.0, portable-ascii requires this package, so a normal
+Starting with portable-ascii 3.0.0, portable-ascii requires this package, so a normal
 installation always contains it. An application that has the `intl` extension, or does not
 use `ASCII::to_transliterate()`, can drop it in its root `composer.json`. Older
 portable-ascii versions bundle the banks themselves and don't use this package, so the
