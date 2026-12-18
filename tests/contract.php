@@ -50,4 +50,9 @@ try {
 } finally {
     rename($backup, $path);
 }
+// Ŋ (U+014A) is the capital, ŋ (U+014B) the small letter; the upstream banks had their case swapped.
+$x001 = \Voku\PortableAsciiMappingData\BankMap::load('x001');
+if ($x001[0x4A] !== 'NG' || $x001[0x4B] !== 'ng') {
+    throw new RuntimeException('U+014A/U+014B: case of ENG differs');
+}
 echo count($contracts) . ' exact mapping contracts, mutation isolation and missing-data guards passed.' . PHP_EOL;
