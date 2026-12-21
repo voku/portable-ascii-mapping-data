@@ -55,4 +55,19 @@ $x001 = \Voku\PortableAsciiMappingData\BankMap::load('x001');
 if ($x001[0x4A] !== 'NG' || $x001[0x4B] !== 'ng') {
     throw new RuntimeException('U+014A/U+014B: case of ENG differs');
 }
+// Letters of living alphabets are letters in ASCII, too (the upstream banks had '@'), with the values of ASCII::to_ascii().
+$letters = [
+    'x001' => [0x8E => 'E', 0x8F => 'E', 0xDD => 'e'],                // Ǝ Ə ǝ
+    'x002' => [0x59 => 'e'],                                          // ə
+    'x004' => [0xD8 => 'A', 0xD9 => 'a', 0xDA => 'A', 0xDB => 'a'],   // Ә ә Ӛ ӛ
+    'x006' => [0x29 => 'h', 0xC3 => 'h'],                             // ة ۃ
+];
+foreach ($letters as $name => $expected) {
+    $bank = \Voku\PortableAsciiMappingData\BankMap::load($name);
+    foreach ($expected as $position => $ascii) {
+        if ($bank[$position] !== $ascii) {
+            throw new RuntimeException(sprintf('%s[0x%02X] is not %s', $name, $position, $ascii));
+        }
+    }
+}
 echo count($contracts) . ' exact mapping contracts, mutation isolation and missing-data guards passed.' . PHP_EOL;
