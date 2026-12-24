@@ -60,7 +60,6 @@ $letters = [
     'x001' => [0x8E => 'E', 0x8F => 'E', 0xDD => 'e'],                // Ǝ Ə ǝ
     'x002' => [0x59 => 'e'],                                          // ə
     'x004' => [0xD8 => 'A', 0xD9 => 'a', 0xDA => 'A', 0xDB => 'a'],   // Ә ә Ӛ ӛ
-    'x006' => [0x29 => 'h', 0xC3 => 'h'],                             // ة ۃ
     'x1d4' => [0x9C => 'A', 0xA2 => 'G', 0xA9 => 'N', 0xB4 => 'Y', 0xB5 => 'Z'], // 𝒜 𝒢 𝒩 𝒴 𝒵 (were one letter further)
     // these were empty, and have the value of their compatibility decomposition (NFKC)
     'x01d' => [0x9C => 'c', 0xA0 => 'f', 0xBB => 'z'],                // ᶜ ᶠ ᶻ
@@ -69,6 +68,14 @@ $letters = [
     'x0fe' => [0xE3 => 'm', 0xA4 => 'H', 0xE4 => 'm', 0xAA => 'd'],   // ﻣﺤﻤﺪ
     'x1d6' => [0xFC => 'a', 0xFD => 'b'],                             // 𝛼 𝛽
     'x1d7' => [0x0B => 'p'],                                          // 𝜋
+    // letters of living languages that were missing (voku/portable-ascii#231)
+    'x006' => [0x29 => 'h', 0xC3 => 'h', 0xD0 => 'e'],                // ة ۃ ې
+    'x00b' => [0x35 => 'v', 0x71 => 'w'],                             // ଵ ୱ
+    'x00d' => [0x54 => 'm', 0x55 => 'y', 0x56 => 'lll', 0x7A => 'nn', 0x7B => 'n', 0x7C => 'r', 0x7D => 'l', 0x7E => 'll', 0x7F => 'k'], // the chillu letters of Malayalam
+    'x00e' => [0xAE => 'h'],                                          // ຮ
+    'x012' => [0xA1 => "'u", 0xA2 => "'i", 0xA3 => "'aa"],            // ኡ ኢ ኣ
+    'x013' => [0x47 => 'tzoa'],                                       // ፇ
+    'x01c' => [0x90 => 'A', 0x97 => 'T`', 0xAD => 'CH', 0xB0 => 'H', 0xBB => '[?]'], // Ა Თ Ჭ Ჰ, not assigned
 ];
 foreach ($letters as $name => $expected) {
     $bank = \Voku\PortableAsciiMappingData\BankMap::load($name);
@@ -76,6 +83,14 @@ foreach ($letters as $name => $expected) {
         if ($bank[$position] !== $ascii) {
             throw new RuntimeException(sprintf('%s[0x%02X] is not %s', $name, $position, $ascii));
         }
+    }
+}
+// The Georgian capitals (U+1C90 - U+1CBF) have the values of the small letters (U+10D0 - U+10FF) in upper case.
+$x010 = \Voku\PortableAsciiMappingData\BankMap::load('x010');
+$x01c = \Voku\PortableAsciiMappingData\BankMap::load('x01c');
+for ($position = 0xD0; $position <= 0xF6; ++$position) {
+    if ($x01c[$position - 0x40] !== strtoupper($x010[$position])) {
+        throw new RuntimeException(sprintf('x01c[0x%02X] is not the capital of x010[0x%02X]', $position - 0x40, $position));
     }
 }
 // No character is lost (empty value) if its compatibility decomposition (NFKC) has a value.
