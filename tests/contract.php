@@ -61,12 +61,45 @@ $letters = [
     'x002' => [0x59 => 'e'],                                          // ə
     'x004' => [0xD8 => 'A', 0xD9 => 'a', 0xDA => 'A', 0xDB => 'a'],   // Ә ә Ӛ ӛ
     'x006' => [0x29 => 'h', 0xC3 => 'h'],                             // ة ۃ
+    'x1d4' => [0x9C => 'A', 0xA2 => 'G', 0xA9 => 'N', 0xB4 => 'Y', 0xB5 => 'Z'], // 𝒜 𝒢 𝒩 𝒴 𝒵 (were one letter further)
+    // these were empty, and have the value of their compatibility decomposition (NFKC)
+    'x01d' => [0x9C => 'c', 0xA0 => 'f', 0xBB => 'z'],                // ᶜ ᶠ ᶻ
+    'x021' => [0x03 => 'degC', 0x26 => 'O'],                          // ℃ Ω (OHM SIGN)
+    'x0fb' => [0x56 => 'p'],                                          // ﭖ
+    'x0fe' => [0xE3 => 'm', 0xA4 => 'H', 0xE4 => 'm', 0xAA => 'd'],   // ﻣﺤﻤﺪ
+    'x1d6' => [0xFC => 'a', 0xFD => 'b'],                             // 𝛼 𝛽
+    'x1d7' => [0x0B => 'p'],                                          // 𝜋
 ];
 foreach ($letters as $name => $expected) {
     $bank = \Voku\PortableAsciiMappingData\BankMap::load($name);
     foreach ($expected as $position => $ascii) {
         if ($bank[$position] !== $ascii) {
             throw new RuntimeException(sprintf('%s[0x%02X] is not %s', $name, $position, $ascii));
+        }
+    }
+}
+// No character is lost (empty value) if its compatibility decomposition (NFKC) has a value.
+if (class_exists('Normalizer') && class_exists('IntlChar')) {
+    $ascii = static function (int $codePoint): string {
+        return $codePoint < 0x80
+            ? chr($codePoint)
+            : \Voku\PortableAsciiMappingData\BankMap::load(sprintf('x%03x', $codePoint >> 8))[$codePoint & 255] ?? '[?]';
+    };
+    foreach (array_keys($contracts) as $name) {
+        $bank = substr($name, 0, -4);
+        foreach (\Voku\PortableAsciiMappingData\BankMap::load($bank) as $position => $value) {
+            $char = $value === '' ? IntlChar::chr((int) hexdec(substr($bank, 1)) << 8 | $position) : null;
+            $decomposed = $char === null ? false : Normalizer::normalize($char, Normalizer::FORM_KC);
+            if ($decomposed === false || $decomposed === $char) {
+                continue;
+            }
+            $expected = '';
+            foreach (preg_split('//u', str_replace(' ', '', $decomposed), -1, PREG_SPLIT_NO_EMPTY) as $part) {
+                $expected .= $ascii(IntlChar::ord($part));
+            }
+            if ($expected !== '' && strpos($expected, '[?]') === false) {
+                throw new RuntimeException(sprintf('%s[0x%02X] is empty and not %s', $bank, $position, $expected));
+            }
         }
     }
 }
